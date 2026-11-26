@@ -2167,14 +2167,6 @@
     target:
       entity_id:
       - camera.doorbell
-  - alias: Take a Camera Snapshot - Cam SNAPSHOT
-    action: camera.snapshot
-    metadata: {}
-    data:
-      filename: /config/www/cam_snapshot.jpg
-    target:
-      entity_id:
-      - camera.doorbell
   - alias: 'In parallel: Choose between motion and doorbell press; Send Notification
       on Google TV Streamer if it is on.; Send…'
     parallel:

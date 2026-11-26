@@ -657,5 +657,5 @@ doorbell_update_alert:
         - action: be_there
           title: Will be there
           icon: sfsymbols:person.crop.circle.badge.checkmark
-        image: /local/cam_snapshot.jpg
+        image: /media/local/Doorbell/latest.jpg
         icon_url: /local/images/emoji/bell.png
