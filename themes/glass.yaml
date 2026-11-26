@@ -11,8 +11,11 @@
   divider-color: "rgba(var(--color-theme),.12)"
   accent-color: "var(--google-yellow)"
   ha-dialog-border-radius: "28px"
-  # Toast (e.g. "Home Assistant is starting") draws its background from this palette token
-  ha-color-neutral-10: "rgba(18,24,38,1)"
+  # Toast background: a lighter shade of the surface so it stays visible on top of dialogs (Startup details)
+  ha-color-neutral-10: "color-mix(in srgb, #ffffff 9%, rgba(18,24,38,1))"
+  # Startup progress bar
+  ha-progress-bar-indicator-color: "var(--primary-color)"
+  ha-progress-bar-track-color: "rgba(255,255,255,0.08)"
   # fix added border-lines in 2022.11
   ha-card-border-width: "1px"
   ha-card-border-color: "rgba(255,255,255,0.07)"
