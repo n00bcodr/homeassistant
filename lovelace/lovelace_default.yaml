@@ -112,7 +112,7 @@ views:
           ]]]'
         entity: switch.workstation
         icon: mdi:desk
-      color: '[[[ return is(''binary_sensor.den_motion_occupancy'',''on'')?''light-blue'':''disabled'';
+      color: '[[[ return (is(''binary_sensor.in_bed'',''on'')||is(''binary_sensor.den_motion_occupancy'',''on''))?''light-blue'':''disabled'';
         ]]]'
       grid_options:
         columns: 6
@@ -121,7 +121,8 @@ views:
         action: none
       icon: mdi:skull
       name: Den
-      picture: '[[[ return is(''binary_sensor.den_motion_occupancy'',''on'') ? ''/local/images/floorplan/den.svg?v=1''
+      picture: '[[[ if (is(''binary_sensor.in_bed'',''on'')) return ''/local/images/floorplan/den-sleeping.svg?v=1'';
+        return is(''binary_sensor.den_motion_occupancy'',''on'') ? ''/local/images/floorplan/den.svg?v=1''
         : ''''; ]]]'
       picture_style: object-fit:contain
       secondary: '[[[ const f=v=>isNaN(parseFloat(v))?''N/A'':parseFloat(v).toFixed(1);
@@ -138,9 +139,9 @@ views:
         - 714d34245b7d49a1ac5378907e9fa5bd
       watch:
       - switch.bed_warmer
-      - switch.bed_warmer_x
       - switch.diffuser
       - light.diffuser_light
+      - binary_sensor.in_bed
     - buttons:
       - entity: light.bed_lamp
         icon: mdi:lightbulb-group
@@ -198,7 +199,6 @@ views:
       watch:
       - switch.couch_warmer
       - switch.dragon_switch_1
-      - switch.dragon_x
     - buttons:
       - entity: light.kitchen_light
         icon: mdi:dome-light
@@ -551,8 +551,6 @@ views:
         users:
         - 96bee73da18e43568e741fe2b7950fe0
     - buttons:
-      - entity: light.guest_light
-        icon: mdi:globe-light
       - entity: light.guest_bed_light
         icon: mdi:lamp
       color: '[[[ return (is(''light.guest_bed_light'',''on'')||s(''sensor.tp_link_router_total_guest_wifi_clients'')!==''0'')?''#5dfccd'':''disabled'';
@@ -1141,7 +1139,7 @@ views:
                 \ 8px;\n  border-radius: 8px;\n  background: {{ '#c0392b' if ns.s\
                 \ else '#27ae60' }};\n  color: white;\n  opacity: 0.9;\n  z-index:\
                 \ 10;\n}\n@media (max-width: 700px) {\n  ha-card::after {\n    top:\
-                \ 102px;\n    left: 194px;\n    right: auto;\n    bottom: auto;\n\
+                \ 133px;\n    left: 194px;\n    right: auto;\n    bottom: auto;\n\
                 \    max-width: calc(100% - 218px);\n    white-space: normal;\n  \
                 \  font-size: 9px;\n    line-height: 1.25;\n    padding: 2px 6px;\n\
                 \  }\n}\n"
@@ -1290,6 +1288,14 @@ views:
         tap_action:
           action: navigate
           navigation_path: '#sleep'
+        type: template
+      - content: €{{ '%.2f' | format(states(entity) | float(0)) }}
+        entity: sensor.gemini_estimated_spend
+        icon: mdi:creation
+        icon_color: '{% set p = state_attr(entity,''percent'') | float(0) %}{% if
+          p >= 90 %}red{% elif p >= 70 %}orange{% else %}purple{% endif %}'
+        tap_action:
+          action: more-info
         type: template
       - icon: catppuccin:django
         tap_action:
@@ -2394,17 +2400,12 @@ views:
           type: custom:android-tv-card
         type: custom:vertical-stack-in-card
       conditions:
-      - condition: or
-        conditions:
-        - condition: state
-          entity_id: media_player.google_tv
-          state: unavailable
-        - condition: not
-          conditions:
-          - condition: state
-            entity_id: media_player.google_tv
-            state:
-            - 'off'
+      - condition: state
+        entity: media_player.google_tv
+        state_not: 'off'
+      - condition: state
+        entity: media_player.google_tv
+        state_not: unavailable
       type: conditional
     type: vertical-stack
     view_layout:
@@ -2807,22 +2808,21 @@ views:
     cards:
     - hold_action:
         action: none
-      label: "[[[\nconst g = 'sensor.google_fit_thanuj_usp_gmail_com_';\nconst n =\
-        \ (id) => { const s = states[id]; const v = s ? parseFloat(s.state) : NaN;\
-        \ return isNaN(v) ? 0 : v; };\nconst f = (h) => { const m = Math.round(h *\
-        \ 60); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0')\
-        \ + 'm'; };\nconst asleep = n(g + 'sleep') / 3600, awake = n(g + 'awake_time')\
-        \ / 3600;\nconst stages = [\n  ['Light', n(g + 'light_sleep') / 3600, '#8FA8FF'],\n\
-        \  ['Deep', n(g + 'deep_sleep') / 3600, '#4B5BD6'],\n  ['REM', n(g + 'rem_sleep')\
-        \ / 3600, '#B57BFF'],\n  ['Awake', awake, '#F5A524'],\n];\nconst total = stages.reduce((a,\
-        \ s) => a + s[1], 0) || 1;\nconst stageBar = stages.map(s => `<div style=\"\
-        width:${s[1] / total * 100}%;background:${s[2]}\"></div>`).join('');\nconst\
-        \ legend = stages.map(s => `<div style=\"text-align:center\"><div style=\"\
-        font-size:12px;opacity:.7\"><span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background:${s[2]};margin-right:4px\"\
+      label: "[[[\nconst g = 'sensor.google_fit_thanuj_usp_gmail_com_';\nconst h =\
+        \ 'sensor.pavan_thanuj_';\nconst n = (id) => { const s = states[id]; const\
+        \ v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? 0 : v; };\nconst f\
+        \ = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + 'h\
+        \ ' + String(m % 60).padStart(2, '0') + 'm'; };\nconst asleep = n(h + 'time_asleep')\
+        \ / 60, awake = n(h + 'time_awake') / 60;\nconst stages = [\n  ['Light', n(h\
+        \ + 'light_sleep'), '#8FA8FF'],\n  ['Deep', n(h + 'deep_sleep'), '#4B5BD6'],\n\
+        \  ['REM', n(h + 'rem_sleep'), '#B57BFF'],\n  ['Awake', awake, '#F5A524'],\n\
+        ];\nconst total = stages.reduce((a, s) => a + s[1], 0) || 1;\nconst stageBar\
+        \ = stages.map(s => `<div style=\"width:${s[1] / total * 100}%;background:${s[2]}\"\
+        ></div>`).join('');\nconst legend = stages.map(s => `<div style=\"text-align:center\"\
+        ><div style=\"font-size:12px;opacity:.7\"><span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background:${s[2]};margin-right:4px\"\
         ></span>${s[0]}</div><div style=\"font-weight:600;font-size:14px\">${f(s[1])}</div></div>`).join('');\n\
-        const src = [\n  ['Google Fit', asleep, awake],\n  ['Fitbit', n('sensor.pavanthanuj_sleep_minutes_asleep'),\
-        \ n('sensor.pavanthanuj_sleep_minutes_awake')],\n  ['Google Health', n('sensor.pavan_thanuj_time_asleep')\
-        \ / 60, n('sensor.pavan_thanuj_time_awake') / 60],\n];\nconst max = Math.max(...src.map(s\
+        const src = [\n  ['Google Fit', n(g + 'sleep') / 3600, n(g + 'awake_time')\
+        \ / 3600],\n  ['Google Health', asleep, awake],\n];\nconst max = Math.max(...src.map(s\
         \ => s[1] + s[2]), 1);\nconst rows = src.map(s => `<div style=\"margin-top:10px\"\
         ><div style=\"display:flex;justify-content:space-between;font-size:13px\"\
         ><span style=\"font-weight:600\">${s[0]}</span><span style=\"opacity:.8\"\
@@ -2860,10 +2860,11 @@ views:
       - sensor.google_fit_thanuj_usp_gmail_com_light_sleep
       - sensor.google_fit_thanuj_usp_gmail_com_deep_sleep
       - sensor.google_fit_thanuj_usp_gmail_com_rem_sleep
-      - sensor.pavanthanuj_sleep_minutes_asleep
-      - sensor.pavanthanuj_sleep_minutes_awake
       - sensor.pavan_thanuj_time_asleep
       - sensor.pavan_thanuj_time_awake
+      - sensor.pavan_thanuj_light_sleep
+      - sensor.pavan_thanuj_deep_sleep
+      - sensor.pavan_thanuj_rem_sleep
       type: custom:button-card
     close_on_click: true
     full_width_on_mobile: false
@@ -3454,11 +3455,12 @@ views:
           entity_picture:
           - border-color: '#77c66e'
         value: home
-      - styles:
+      - operator: '!='
+        styles:
           entity_picture:
           - border-color: '#EF4F1A'
           - opacity: 0.8
-        value: not_home
+        value: home
       - styles:
           entity_picture:
           - border-color: deepskyblue
@@ -3496,15 +3498,12 @@ views:
           entity_picture:
           - border-color: '#77c66e'
         value: home
-      - styles:
+      - operator: '!='
+        styles:
           entity_picture:
           - border-color: '#EF4F1A'
           - opacity: 0.8
-        value: not_home
-      - styles:
-          entity_picture:
-          - border-color: deepskyblue
-        value: Work
+        value: home
       styles:
         card:
         - --ha-card-background: transparent;
@@ -4630,6 +4629,12 @@ views:
         live_provider: go2rtc
       - camera_entity: camera.backyard_camera
         live_provider: auto
+      live:
+        controls:
+          ptz:
+            hide_zoom: true
+            mode: auto
+            position: bottom-right
       type: custom:advanced-camera-card
     type: vertical-stack
     view_layout:
@@ -4817,6 +4822,12 @@ views:
     - camera_entity: camera.backyard_camera
       live_provider: auto
       title: Backyard
+    live:
+      controls:
+        ptz:
+          hide_zoom: true
+          mode: auto
+          position: bottom-right
     menu:
       position: bottom
       style: outside
@@ -6094,13 +6105,14 @@ views:
             action: none
           hold_action:
             action: none
-          icon: "{% if is_state('binary_sensor.192_168_168_1', 'off') or is_state('binary_sensor.100_125_26_91',\
-            \ 'off')  or is_state('binary_sensor.100_71_205_101','off') or is_state('binary_sensor.8_8_8_8',\
-            \ 'off') %}\n  mdi:lan-disconnect\n{% else %}\n  mdi:lan-connect\n{% endif\
-            \ %}"
-          icon_color: "{% if is_state('binary_sensor.192_168_168_1', 'off') or is_state('binary_sensor.100_125_26_91',\
-            \ 'off')  or is_state('binary_sensor.100_71_205_101','off') or is_state('binary_sensor.8_8_8_8',\
-            \ 'off') %}\n  red\n{% else %}\n  blue\n{% endif %}"
+          icon: "{% if is_state('binary_sensor.192_168_168_1', 'off') or is_state('binary_sensor.100_100_1_1',\
+            \ 'off') or is_state('binary_sensor.100_100_1_2', 'off') or is_state('binary_sensor.100_100_10_10',\
+            \ 'off') or is_state('binary_sensor.8_8_8_8', 'off') %}\n  mdi:lan-disconnect\n\
+            {% else %}\n  mdi:lan-connect\n{% endif %}"
+          icon_color: "{% if is_state('binary_sensor.192_168_168_1', 'off') or is_state('binary_sensor.100_100_1_1',\
+            \ 'off') or is_state('binary_sensor.100_100_1_2', 'off') or is_state('binary_sensor.100_100_10_10',\
+            \ 'off') or is_state('binary_sensor.8_8_8_8', 'off') %}\n  red\n{% else\
+            \ %}\n  blue\n{% endif %}"
           tap_action:
             action: none
           type: template

@@ -67,7 +67,6 @@ recorder:
       - sensor.*_last_seen
     entities:
       - sun.sun
-      - sensor.f1_season_results
       - sensor.time
       - sensor.canada_time
       - sensor.san_francisco_time

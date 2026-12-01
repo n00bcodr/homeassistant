@@ -2321,13 +2321,6 @@
           image:
             media_content_id: media-source://media_source/local/Doorbell/latest.jpg
             media_content_type: image/jpeg
-    - alias: Send Discord silent notification (disabled - it needed a public image URL)
-      action: rest_command.doorbell_discord
-      continue_on_error: true
-      enabled: false
-      data:
-        image_url: https://8hzgwwt0ag8veor40ktvnmc9r9dhxpd3.ui.nabu.casa/local/doorbell/{{
-          camera_snapshot }}
   - alias: Flash light.shapes if it is on
     if:
     - condition: state
@@ -3083,8 +3076,8 @@
 - id: '1765110819002'
   alias: F1 Track Light
   description: Shows F1 track status on light.shapes only during Qualifying and Race
-    sessions; restores the light's prior state once the session truly ends (instead
-    of forcing it off)
+    sessions and only while I am home; restores the light's prior state once the
+    session truly ends (instead of forcing it off)
   triggers:
   - trigger: state
     entity_id: sensor.f1_session_f1_session_status
@@ -3102,6 +3095,9 @@
   actions:
   - alias: Snapshot the light once at the start of a session
     if:
+    - condition: state
+      entity_id: person.pavanthanuj
+      state: home
     - condition: state
       entity_id: sensor.f1_session_f1_session_status
       state:
@@ -3123,6 +3119,9 @@
     choose:
     - alias: Show track status colour while session is active
       conditions:
+      - condition: state
+        entity_id: person.pavanthanuj
+        state: home
       - condition: state
         entity_id: sensor.f1_session_f1_session_status
         state:
@@ -3205,10 +3204,16 @@
         entity_id: input_boolean.f1_light_snapshot_taken
         state: 'on'
       sequence:
-      - action: scene.turn_on
-        continue_on_error: true
-        target:
-          entity_id: scene.f1_track_light_previous
+      - alias: Only put the light back if I am home
+        if:
+        - condition: state
+          entity_id: person.pavanthanuj
+          state: home
+        then:
+        - action: scene.turn_on
+          continue_on_error: true
+          target:
+            entity_id: scene.f1_track_light_previous
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.f1_light_snapshot_taken
@@ -3449,7 +3454,7 @@
   - action: camera.snapshot
     alias: Take a Camera Snapshot
     data:
-      filename: /config/www/backyard/{{ camera_snapshot }}
+      filename: /media/Backyard/snapshots/{{ camera_snapshot }}
     target:
       entity_id:
       - camera.backyard_camera
@@ -3465,7 +3470,7 @@
         activationMode: foreground
         channel: Backyard
         entity_id: camera.backyard_camera
-        image: /local/backyard/{{ camera_snapshot }}
+        image: /media/local/Backyard/snapshots/{{ camera_snapshot }}
         notification_icon: mdi:cctv
         push:
           category: camera

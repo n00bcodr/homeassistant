@@ -113,9 +113,3 @@ reload_google_sheets_music:
   headers:
     authorization: !secret api_bearer_token
     content-type: application/json
-
-doorbell_discord:
-  url: !secret discord_camera_url
-  method: POST
-  content_type: "application/json"
-  payload: '{"flags": 4096, "embeds": [{"image": {"url": "{{ image_url }}"}}]}'

@@ -402,7 +402,8 @@ tv_seek:
       seconds: 0
       milliseconds: 500
   - data:
-      seek_position: "{{ state_attr('media_player.google_tv_streamer_cast', 'media_position') | int(0) + (seek_amount | default(-30) | int(-30)) }}"
+      seek_position: '{{ state_attr(''media_player.google_tv_streamer_cast'', ''media_position'')
+        | int(0) + (seek_amount | default(-30) | int(-30)) }}'
     target:
       entity_id: media_player.google_tv_streamer_cast
     action: media_player.media_seek
@@ -632,7 +633,9 @@ doorbell_update_alert:
     data:
       message: '{{ desc if desc not in ['''', ''unknown'', ''unavailable''] else ''
         '' }}'
-      title: "{% set star = ' \u2B50' if (who.endswith('\u2B50') or desc not in ['', 'unknown', 'unavailable']) else '' %}{% set w = who | replace(' \u2B50', '') %}{% if w in ['', 'unknown', 'unavailable'] %}Someone's at the front door \U0001F464{% else %}{{ w }} is at the front door \U0001F464{% endif %}{{ star }}"
+      title: "{% set star = ' ⭐' if who.endswith('⭐') else '' %}{% set w = who | replace(' ⭐', '') %}{% if w in
+        ['', 'unknown', 'unavailable'] %}Someone's at the front door \U0001F464{%
+        else %}{{ w }} is at the front door \U0001F464{% endif %}{{ star }}"
       data:
         ttl: 0
         tag: doorbell
@@ -659,3 +662,28 @@ doorbell_update_alert:
           icon: sfsymbols:person.crop.circle.badge.checkmark
         image: /media/local/Doorbell/latest.jpg
         icon_url: /local/images/emoji/bell.png
+power_cycle_router:
+  alias: Power cycle router
+  description: Cuts the 'Internet' smart plug for 10 s using the plug's own countdown,
+    waits 8 minutes for the Virgin hub to boot, then reboots the Deco.
+  icon: mdi:router-network
+  mode: single
+  sequence:
+  - alias: Plug off, auto-on after 10 s (single command)
+    action: localtuya.set_dp
+    data:
+      device_id: bfc0cd449223e83dbddpzb
+      value:
+        '1': false
+        '9': 10
+  - alias: Let the Virgin hub boot
+    delay:
+      hours: 0
+      minutes: 8
+      seconds: 0
+      milliseconds: 0
+  - alias: Reboot the Deco
+    action: button.press
+    target:
+      entity_id: button.router_reboot
+    data: {}
